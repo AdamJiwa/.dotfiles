@@ -99,8 +99,9 @@ nmap <leader>gs :G<CR>
 
 
 lua << EOF
-local nvim_lsp = require('lspconfig')
-vim.lsp.set_log_level("debug")
+-- local nvim_lsp = require('lspconfig')
+vim.diagnostic.config({ virtual_text = true, signs = true, float = { border = 'rounded', source = 'always'} })
+vim.lsp.log.set_level("debug")
 -- Use an on_attach function to only map the following keys
 -- after the language server attaches to the current buffer
 local on_attach = function(client, bufnr)
@@ -127,8 +128,12 @@ local on_attach = function(client, bufnr)
   buf_set_keymap('n', '<space>ca', '<cmd>lua vim.lsp.buf.code_action()<CR>', opts)
   buf_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', opts)
   buf_set_keymap('n', '<space>e', '<cmd>lua vim.lsp.diagnostic.show_line_diagnostics()<CR>', opts)
-  buf_set_keymap('n', '[d', '<cmd>lua vim.diagnostic.goto_prev()<CR>', opts)
-  buf_set_keymap('n', ']d', '<cmd>lua vim.diagnostic.goto_next()<CR>', opts)
+  vim.keymap.set('n', '[d', function()
+    vim.diagnostic.jump({ count = 1, float = true})
+  end, {desc = "Jump to next diagnostic and show float"})
+  vim.keymap.set('n', ']d', function()
+    vim.diagnostic.jump({ count = -1, float = true })
+  end, {desc = "Jump to prev diagnostic and show float"})
   buf_set_keymap('n', '<space>q', '<cmd>lua vim.lsp.diagnostic.set_loclist()<CR>', opts)
   buf_set_keymap('n', '<space>f', '<cmd>lua vim.lsp.buf.formatting()<CR>', opts)
 
@@ -151,7 +156,7 @@ local idf_tools_path = os.getenv("IDF_TOOLS_PATH")
 if esp_idf_path then
   -- for esp-idf
 -- local capabilities = require('cmp_nvim_lsp').default_capabilities()
-  require'lspconfig'.clangd.setup{
+  vim.lsp.config["clangd"] = {
     -- handlers = handlers,
     -- capabilities = capabilities,
     on_attach = on_attach,
@@ -164,28 +169,42 @@ if esp_idf_path then
 
 else
   -- clangd config
-  require'lspconfig'.clangd.setup{
-    -- cmd = { 'clangd', "--background-index", "--clang-tidy"},
-    on_attach = on_attach,
-    handlers = {
-    ["textDocument/publishDiagnostics"] = vim.lsp.with(vim.lsp.diagnostic.on_publish_diagnostics, {
-      disable = { "cpp copyright" }
-    })}
-  }
+  -- vim.lsp.config["clangd"] = {
+  --   -- cmd = { 'clangd', "--background-index", "--clang-tidy"},
+  --   on_attach = on_attach,
+  --   handlers = {
+  --   ["textDocument/publishDiagnostics"] = vim.lsp.with(vim.lsp.diagnostic.on_publish_diagnostics, {
+  --     disable = { "cpp copyright" }
+  --   })}
+  -- }
 end
 
-require("roslyn").setup({
-    config = {
-        cmd = {
-            "dotnet",
-            "C:/tools/roslyn/Microsoft.CodeAnalysis.LanguageServer.dll",
-            "--logLevel=Information",
-            "--extensionLogDirectory=" .. vim.fs.dirname(vim.lsp.get_log_path()),
-            "--stdio",
-        },
-        on_attach = on_attach,
-    },
-})
+vim.lsp.config["basedpyright"] = {
+    settings = {
+        basedpyright = {
+            analysis = {
+                diagnosticMode = "workspace",
+                pythonPath = ".venv/bin/python"
+            }
+        }
+    }
+}
+
+vim.lsp.enable("clangd")
+vim.lsp.enable("basedpyright")
+
+-- require("roslyn").setup({
+--     config = {
+--         cmd = {
+--             "dotnet",
+--             "C:/tools/roslyn/Microsoft.CodeAnalysis.LanguageServer.dll",
+--             "--logLevel=Information",
+--             "--extensionLogDirectory=" .. vim.fs.dirname(vim.lsp.get_log_path()),
+--             "--stdio",
+--         },
+--         on_attach = on_attach,
+--     },
+-- })
 
 -- require'lspconfig'.csharp_ls.setup{
 --     on_attach = on_attach
